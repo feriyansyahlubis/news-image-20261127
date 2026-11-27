@@ -3,11 +3,12 @@
 news of Friday 27 November 2026. Pure Pillow vector drawing, deterministic:
 same input always yields the same PNG bytes (no timestamps, no randomness).
 
-Layout (1024x1024): masthead, lead story with two drawn scenes (burning
-tanker in the Strait of Hormuz / drone over a Kuwait air base), Ukraine and
-EU boxes, a world map with numbered location markers, a 4x4 grid of story
-cells, a UTC timeline strip, an 'Also Today' strip and a sources footer.
-37 distinct stories, all first reported on Friday 27 November 2026
+Layout (1024x1024): masthead, lead story with three drawn scenes (burning
+tanker in the Strait of Hormuz / drone over a Kuwait air base / air
+defence over Kyiv), Ukraine and EU boxes, a world map with numbered
+location markers, a 4x4 grid of story cells, a UTC timeline strip, an
+'Also Today' strip and a sources footer.
+38 distinct stories, all first reported on Friday 27 November 2026
 (Reuters, AP, BBC, AFP and others).
 """
 
@@ -111,10 +112,14 @@ CONTINENTS = [
 ]
 
 # (number, lon, lat, label, label dx, label dy) - label offsets in px.
+# The Middle East cluster is tight (Gaza/Cairo dots 9px apart), so labels
+# are placed to keep every leader line clear of the neighbouring dots:
+# Gaza's label goes up-right, Cairo's down-left, Kyiv's up-right,
+# Latvia's up-left, Hormuz's down-right (never above the frame).
 MARKERS = [
-    (1, 48, 29, "KUWAIT", -16, 12), (2, 56.5, 26.5, "HORMUZ", 8, 12),
-    (3, 34.5, 31.5, "GAZA", -40, -22), (4, 30.5, 50.5, "KYIV", 10, -22),
-    (5, 24, 57, "LATVIA", -60, -14), (6, 127, 37.5, "SEOUL", -18, 10),
+    (1, 48, 29, "KUWAIT", 8, 12), (2, 56.5, 26.5, "HORMUZ", 16, 22),
+    (3, 34.5, 31.5, "GAZA", 10, -16), (4, 30.5, 50.5, "KYIV", 10, -20),
+    (5, 24, 57, "LATVIA", -58, -14), (6, 127, 37.5, "SEOUL", -18, 10),
     (7, -74, 40.7, "NEW YORK", -26, 10), (8, 15.3, -4.3, "CONGO", -18, 10),
     (9, 100.5, 13.7, "BANGKOK", -20, 10), (10, 31.2, 30, "CAIRO", -44, 12),
 ]
@@ -156,12 +161,13 @@ GRID = [
 ]
 
 TIMELINE = [
-    ("00:30", "AFP takes its platform offline after a cyberattack"),
-    ("02:50", "Gaza strikes reported: 9 killed, officials say"),
-    ("04:44", "South Korea repatriates six rescued North Koreans"),
-    ("09:25", "CPTPP agrees accession talks with 3 nations"),
+    ("00:30", "AFP platform offline after cyberattack"),
+    ("02:50", "Gaza strikes: 9 killed, officials say"),
+    ("04:44", "Seoul repatriates six rescued N. Koreans"),
+    ("09:25", "CPTPP agrees talks with 3 nations"),
     ("10:17", "Myanmar rejects parts of the ICJ ruling"),
-    ("12:31", "Asian shares steady after a bruising month"),
+    ("12:31", "Asian shares steady after bruising month"),
+    ("18:40", "UN council calls emergency Gulf session"),
 ]
 
 ALSO = [
@@ -181,73 +187,112 @@ ALSO = [
 
 
 def draw_lead_scenes(draw, x, y, w, h):
-    """Two drawn scenes side by side: burning tanker / drone over air base."""
-    mid = x + w // 2
-    # --- left: tanker burning in the Strait of Hormuz (dusk sky, sea)
+    """Three drawn scenes side by side: burning tanker in the Strait of
+    Hormuz / drone over a Kuwait air base / air defence over Kyiv."""
+    pw, gap = 208, 6
+    p1, p2, p3 = x, x + pw + gap, x + 2 * (pw + gap)
+
+    def caption(px0, text):
+        draw.text((px0 + 6, y + h - 15), text, font=SANS_B(8.5),
+                  fill=(255, 255, 255))
+
+    # --- panel 1: tanker burning in the Strait of Hormuz (dusk sky, sea)
     for i in range(h):
         t = i / h
-        r = int(238 + (246 - 238) * t)
-        g = int(204 + (176 - 204) * t)
-        b = int(158 + (118 - 158) * t)
-        draw.line([(x, y + i), (mid - 4, y + i)], fill=(r, g, b))
+        draw.line([(p1, y + i), (p1 + pw, y + i)],
+                  fill=(int(238 + 8 * t), int(204 - 28 * t),
+                        int(158 - 40 * t)))
     sea_y = y + int(h * 0.66)
-    draw.rectangle([x, sea_y, mid - 4, y + h], fill=(38, 72, 96))
-    for k in range(4):  # wave strokes
+    draw.rectangle([p1, sea_y, p1 + pw, y + h], fill=(38, 72, 96))
+    for k in range(3):  # wave strokes
         wy = sea_y + 6 + k * 6
-        draw.arc([x + 10 + k * 60, wy, x + 46 + k * 60, wy + 7], 0, 180,
+        draw.arc([p1 + 12 + k * 60, wy, p1 + 48 + k * 60, wy + 7], 0, 180,
                  fill=(120, 160, 185))
     # tanker hull and deck
-    hx0, hx1 = x + 16, mid - 28
-    draw.polygon([(hx0, sea_y - 6), (hx1, sea_y - 6), (hx1 - 12, sea_y + 14),
-                  (hx0 + 8, sea_y + 14)], fill=(24, 24, 28))
-    draw.rectangle([hx0 + 24, sea_y - 22, hx0 + 56, sea_y - 6], fill=(52, 52, 58))
-    draw.rectangle([hx0 + 116, sea_y - 18, hx0 + 132, sea_y - 6],
+    draw.polygon([(p1 + 12, sea_y - 6), (p1 + 196, sea_y - 6),
+                  (p1 + 186, sea_y + 14), (p1 + 20, sea_y + 14)],
+                 fill=(24, 24, 28))
+    draw.rectangle([p1 + 36, sea_y - 22, p1 + 68, sea_y - 6],
+                   fill=(52, 52, 58))
+    draw.rectangle([p1 + 128, sea_y - 18, p1 + 144, sea_y - 6],
                    fill=(158, 22, 22))  # funnel
-    draw.rectangle([hx0 + 146, sea_y - 12, hx0 + 200, sea_y - 6],
+    draw.rectangle([p1 + 158, sea_y - 12, p1 + 192, sea_y - 6],
                    fill=(70, 70, 78))
     # flames hugging the deck
-    for fx, fh, fw in [(hx0 + 62, 26, 22), (hx0 + 92, 34, 26),
-                       (hx0 + 138, 22, 20), (hx0 + 168, 28, 22)]:
+    for fx, fh, fw in [(p1 + 74, 26, 22), (p1 + 104, 34, 26),
+                       (p1 + 150, 22, 20), (p1 + 176, 28, 20)]:
         draw.polygon([(fx, sea_y - 6), (fx + fw // 2, sea_y - 6 - fh),
                       (fx + fw, sea_y - 6)], fill=(232, 122, 26))
         draw.polygon([(fx + 5, sea_y - 6), (fx + fw // 2, sea_y - 6 - fh + 10),
                       (fx + fw - 5, sea_y - 6)], fill=(246, 196, 60))
-    for sx, sy, sr in [(hx0 + 80, sea_y - 40, 9), (hx0 + 110, sea_y - 50, 11),
-                       (hx0 + 150, sea_y - 42, 8), (hx0 + 180, sea_y - 52, 10)]:
+    for sx, sy, sr in [(p1 + 92, sea_y - 40, 9), (p1 + 122, sea_y - 50, 11),
+                       (p1 + 162, sea_y - 42, 8), (p1 + 188, sea_y - 52, 10)]:
         draw.ellipse([sx - sr, sy - sr, sx + sr, sy + sr], fill=(96, 96, 96))
-    draw.text((x + 8, y + h - 16), "STRAIT OF HORMUZ: TANKERS HIT BY MINES",
-              font=SANS_B(9), fill=(255, 255, 255))
-    # --- right: drone over a Kuwait air base (night sky, runway lights)
+    caption(p1, "HORMUZ: TANKERS HIT BY MINES")
+    draw.rectangle([p1, y, p1 + pw, y + h], outline=INK, width=1)
+
+    # --- panel 2: drone over a Kuwait air base (night sky, runway lights)
     for i in range(h):
         t = i / h
-        draw.line([(mid + 4, y + i), (x + w, y + i)],
-                  fill=(int(30 + 40 * t), int(42 + 46 * t), int(74 + 40 * t)))
-    for sx, sy in [(mid + 40, y + 12), (mid + 120, y + 22), (mid + 210, y + 9),
-                   (mid + 260, y + 26), (mid + 80, y + 34)]:
+        draw.line([(p2, y + i), (p2 + pw, y + i)],
+                  fill=(int(30 + 40 * t), int(42 + 46 * t),
+                        int(74 + 40 * t)))
+    for sx, sy in [(p2 + 24, y + 12), (p2 + 104, y + 22), (p2 + 180, y + 9),
+                   (p2 + 60, y + 34), (p2 + 150, y + 30)]:
         draw.ellipse([sx - 1, sy - 1, sx + 1, sy + 1], fill=(255, 255, 255))
     # runway and hangars
-    draw.polygon([(mid + 20, y + h - 16), (x + w - 14, y + h - 16),
-                  (x + w - 58, y + h - 40), (mid + 68, y + h - 40)],
+    draw.polygon([(p2 + 14, y + h - 16), (p2 + pw - 10, y + h - 16),
+                  (p2 + pw - 44, y + h - 40), (p2 + 56, y + h - 40)],
                  fill=(52, 56, 62))
-    for k in range(6):
-        lx = mid + 40 + k * 40
-        draw.ellipse([lx, y + h - 26, lx + 5, y + h - 21], fill=(246, 196, 60))
-    draw.rectangle([mid + 30, y + h - 60, mid + 108, y + h - 40],
+    for k in range(5):
+        lx = p2 + 28 + k * 36
+        draw.ellipse([lx, y + h - 26, lx + 5, y + h - 21],
+                     fill=(246, 196, 60))
+    draw.rectangle([p2 + 22, y + h - 60, p2 + 96, y + h - 40],
                    fill=(70, 74, 82))
-    draw.rectangle([mid + 128, y + h - 54, mid + 196, y + h - 40],
+    draw.rectangle([p2 + 112, y + h - 54, p2 + 178, y + h - 40],
                    fill=(70, 74, 82))
     # quadcopter drone with red warning light
-    dx, dy = mid + 190, y + 30
-    draw.ellipse([dx - 26, dy - 4, dx + 26, dy + 4], fill=(200, 200, 205))
+    dx, dy = p2 + 158, y + 30
+    draw.ellipse([dx - 24, dy - 4, dx + 24, dy + 4], fill=(200, 200, 205))
     draw.ellipse([dx - 7, dy - 6, dx + 7, dy + 6], fill=(40, 40, 44))
     draw.ellipse([dx - 3, dy - 3, dx + 3, dy + 3], fill=(232, 60, 40))
-    for px in (dx - 26, dx + 26):
+    for px in (dx - 24, dx + 24):
         draw.ellipse([px - 9, dy - 8, px + 9, dy + 2], fill=(160, 160, 165))
-    draw.line([(dx - 26, dy), (dx - 7, dy)], fill=(120, 120, 125), width=2)
-    draw.line([(dx + 7, dy), (dx + 26, dy)], fill=(120, 120, 125), width=2)
-    draw.text((mid + 12, y + h - 16), "KUWAIT: DRONE ATTACK KILLS TWO ITALIANS",
-              font=SANS_B(9), fill=(255, 255, 255))
-    draw.rectangle([x, y, x + w, y + h], outline=INK, width=1)
+    draw.line([(dx - 24, dy), (dx - 7, dy)], fill=(120, 120, 125), width=2)
+    draw.line([(dx + 7, dy), (dx + 24, dy)], fill=(120, 120, 125), width=2)
+    caption(p2, "KUWAIT: DRONE KILLS TWO ITALIANS")
+    draw.rectangle([p2, y, p2 + pw, y + h], outline=INK, width=1)
+
+    # --- panel 3: air defence over Kyiv (night sky, skyline, tracer fire)
+    for i in range(h):
+        t = i / h
+        draw.line([(p3, y + i), (p3 + pw, y + i)],
+                  fill=(int(16 + 26 * t), int(22 + 30 * t),
+                        int(44 + 30 * t)))
+    for sx, sy in [(p3 + 30, y + 10), (p3 + 90, y + 18), (p3 + 150, y + 8),
+                   (p3 + 180, y + 24), (p3 + 60, y + 28)]:
+        draw.ellipse([sx - 1, sy - 1, sx + 1, sy + 1], fill=(255, 255, 255))
+    # skyline silhouette with a few lit windows
+    base = y + h
+    for bx, bw, bh in [(p3 + 8, 34, 34), (p3 + 46, 26, 48),
+                       (p3 + 76, 30, 30), (p3 + 110, 24, 52),
+                       (p3 + 138, 30, 36), (p3 + 172, 28, 44)]:
+        draw.rectangle([bx, base - bh, bx + bw, base], fill=(12, 14, 20))
+    for wx, wy in [(p3 + 20, base - 26), (p3 + 56, base - 38),
+                   (p3 + 120, base - 42), (p3 + 148, base - 26),
+                   (p3 + 182, base - 34)]:
+        draw.rectangle([wx, wy, wx + 4, wy + 5], fill=(246, 196, 60))
+    # interceptor streaks rising to an interception flash
+    draw.line([(p3 + 60, base - 8), (p3 + 128, y + 26)],
+              fill=(246, 196, 60), width=2)
+    draw.line([(p3 + 96, base - 8), (p3 + 138, y + 30)],
+              fill=(246, 196, 60), width=2)
+    fx, fy = p3 + 134, y + 28
+    draw.ellipse([fx - 9, fy - 9, fx + 9, fy + 9], fill=(246, 196, 60))
+    draw.ellipse([fx - 5, fy - 5, fx + 5, fy + 5], fill=(255, 240, 200))
+    caption(p3, "KYIV: AIR DEFENCES ON ALERT")
+    draw.rectangle([p3, y, p3 + pw, y + h], outline=INK, width=1)
 
 
 def draw_map(draw, x0, y0, x1, y1):
@@ -256,7 +301,7 @@ def draw_map(draw, x0, y0, x1, y1):
 
     def px(lon, lat):
         return (x0 + (lon + 180) / 360 * (x1 - x0),
-                y0 + (75 - lat) / 135 * (y1 - y0))
+                y0 + (80 - lat) / 140 * (y1 - y0))
 
     for poly in CONTINENTS:
         pts = [px(lon, lat) for lon, lat in poly]
@@ -265,19 +310,20 @@ def draw_map(draw, x0, y0, x1, y1):
         gx = x0 + (lon + 180) / 360 * (x1 - x0)
         draw.line([(gx, y0), (gx, y1)], fill=(178, 198, 210), width=1)
     for lat in (60, 30, 0, -30):
-        gy = y0 + (75 - lat) / 135 * (y1 - y0)
+        gy = y0 + (80 - lat) / 140 * (y1 - y0)
         draw.line([(x0, gy), (x1, gy)], fill=(178, 198, 210), width=1)
     # Two passes: dots first (largest numbers underneath so close pairs like
     # Gaza/Cairo both stay visible), then numbers and labels on top.
+    # Dots are small so the Gaza/Cairo/Kuwait cluster does not merge.
     for num, lon, lat, label, ldx, ldy in sorted(MARKERS, key=lambda m: -m[0]):
         mx, my = px(lon, lat)
-        rx = 10 if num >= 10 else 7
-        draw.ellipse([mx - rx, my - 7, mx + rx, my + 7], fill=RED,
+        rx = 9 if num >= 10 else 6
+        draw.ellipse([mx - rx, my - 6, mx + rx, my + 6], fill=RED,
                      outline=(255, 255, 255), width=2)
     for num, lon, lat, label, ldx, ldy in MARKERS:
         mx, my = px(lon, lat)
-        tw = draw.textlength(str(num), font=SANS_B(9))
-        draw.text((mx - tw / 2, my - 6), str(num), font=SANS_B(9),
+        tw = draw.textlength(str(num), font=SANS_B(8))
+        draw.text((mx - tw / 2, my - 5), str(num), font=SANS_B(8),
                   fill=(255, 255, 255))
         lx, ly = mx + ldx, my + ldy
         draw.line([(mx, my), (lx + 8, ly + 4)], fill=NAVY, width=1)
@@ -301,7 +347,7 @@ def main():
     dw = d.textlength(date, font=df)
     d.text(((W - dw) / 2, 82), date, font=df, fill=RED)
     left = "ALL THE NEWS OF THE DAY"
-    right = "37 STORIES  •  11 REGIONS"
+    right = "38 STORIES  •  11 REGIONS"
     sf = SANS_B(11)
     d.text((24, 86), left, font=sf, fill=MUTED)
     rw = d.textlength(right, font=sf)
@@ -343,17 +389,20 @@ def main():
          SANS(11), rw2 - 20, leading=14)
 
     # ---------------- world map ----------------
-    d.text((24, 356), "THE WORLD TODAY  —  WHERE IT HAPPENED",
+    # Taller than the first version (108px, not 74): at 74px the whole world
+    # compressed into a flat ribbon and the Latvia label clipped above the
+    # frame. Grid rows give back the space (78px rows, 7px gaps).
+    d.text((24, 360), "THE WORLD TODAY  —  WHERE IT HAPPENED",
            font=SANS_B(12), fill=NAVY)
-    draw_map(d, 24, 372, 1000, 446)
+    draw_map(d, 24, 376, 1000, 484)
     legend = "  ".join("%d %s" % (n, lab) for n, _, _, lab, _, _ in MARKERS)
     lw2 = d.textlength(legend, font=SANS_B(9))
-    d.text(((W - lw2) / 2, 450), legend, font=SANS_B(9), fill=MUTED)
+    d.text(((W - lw2) / 2, 488), legend, font=SANS_B(9), fill=MUTED)
 
     # ---------------- story grid: 4 cols x 4 rows ----------------
-    d.text((24, 466), "MORE OF THE DAY", font=SANS_B(12), fill=NAVY)
-    gx0, gy0 = 24, 482
-    cw, ch, gap = 238, 82, 8
+    d.text((24, 502), "MORE OF THE DAY", font=SANS_B(12), fill=NAVY)
+    gx0, gy0 = 24, 516
+    cw, ch, gap = 238, 77, 7
     for i, (kick, head, summ) in enumerate(GRID):
         col, row = i % 4, i // 4
         cx = gx0 + col * (cw + gap)
@@ -364,7 +413,7 @@ def main():
         para(d, cx + 8, yy + 1, summ, SANS(10), cw - 16, leading=12)
 
     # ---------------- UTC timeline ----------------
-    ty = 838
+    ty = 856
     d.text((24, ty), "THE DAY IN UTC", font=SANS_B(12), fill=NAVY)
     rule(d, 24, ty + 20, W - 24, 2, INK)
     n = len(TIMELINE)
@@ -374,23 +423,27 @@ def main():
         tw3 = d.textlength(t, font=SANS_B(10))
         d.text((cx - tw3 / 2, ty + 28), t, font=SANS_B(10), fill=RED)
         yy = ty + 42
-        for line in wrap(d, txt, SANS(9), 150):
-            lw3 = d.textlength(line, font=SANS(9))
+        # Narrow wrap (110px, 8.5pt): at 150px the edge labels are clamped
+        # inward and collide with their neighbours; 110px keeps every line
+        # clear of the next column (154px spacing).
+        for line in wrap(d, txt, SANS(8.5), 110):
+            lw3 = d.textlength(line, font=SANS(8.5))
             tx = min(max(cx - lw3 / 2, 24), W - 24 - lw3)
-            d.text((tx, yy), line, font=SANS(9), fill=INK)
+            d.text((tx, yy), line, font=SANS(8.5), fill=INK)
             yy += 11
 
     # ---------------- Also Today ----------------
-    ay = 912
+    ay = 926
     rule(d, 24, ay, W - 24, 2, INK)
     d.text((24, ay + 6), "ALSO TODAY", font=SANS_B(12), fill=NAVY)
     also_text = "  \u2022  ".join(ALSO)
-    para(d, 24, ay + 24, also_text, SANS(10), W - 48, leading=13)
+    para(d, 24, ay + 22, also_text, SANS(10), W - 48, leading=12)
 
     # ---------------- footer ----------------
     rule(d, 24, H - 26, W - 24, 1, RULE)
     foot = ("Sources: Reuters, AP, BBC, AFP and others, as reported on Friday "
-            "27 November 2026. Drawn by hand in code; no photographs.")
+            "27 November 2026. Date check: 27 November 2026 was a Friday, day "
+            "331 of 2026. Drawn by hand in code; no photographs.")
     fw = d.textlength(foot, font=SANS(9))
     d.text(((W - fw) / 2, H - 20), foot, font=SANS(9), fill=MUTED)
 
